@@ -64,8 +64,14 @@ function NewTicket({ onCreated }: { onCreated: () => void }) {
           className="space-y-4"
           onSubmit={(e) => {
             e.preventDefault();
-            if (subject.trim().length < 3) return toast.error("Give the ticket a subject");
-            if (body.trim().length < 10) return toast.error("Describe the problem in at least 10 characters");
+            if (subject.trim().length < 3) {
+              toast.error("Give the ticket a subject");
+              return;
+            }
+            if (body.trim().length < 10) {
+              toast.error("Describe the problem in at least 10 characters");
+              return;
+            }
             create.mutate();
           }}
         >

@@ -36,7 +36,12 @@ import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authen
 import { Route as AuthenticatedAdminTicketsRouteImport } from './routes/_authenticated/admin.tickets'
 import { Route as AuthenticatedSupportIndexRouteImport } from './routes/_authenticated/support.index'
 import { Route as AuthenticatedSupportIdRouteImport } from './routes/_authenticated/support.$id'
+import { Route as ApiPublicAccountRouteImport } from './routes/api/public/account'
+import { Route as ApiPublicDownloadRouteImport } from './routes/api/public/download'
+import { Route as ApiPublicLibraryRouteImport } from './routes/api/public/library'
+import { Route as ApiPublicProductsRouteImport } from './routes/api/public/products'
 import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
+import { Route as ApiPublicProductsIdRouteImport } from './routes/api/public/products.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -180,10 +185,35 @@ const AuthenticatedSupportIdRoute = AuthenticatedSupportIdRouteImport.update({
   path: '/support/$id',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const ApiPublicAccountRoute = ApiPublicAccountRouteImport.update({
+  id: '/api/public/account',
+  path: '/api/public/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicDownloadRoute = ApiPublicDownloadRouteImport.update({
+  id: '/api/public/download',
+  path: '/api/public/download',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicLibraryRoute = ApiPublicLibraryRouteImport.update({
+  id: '/api/public/library',
+  path: '/api/public/library',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicProductsRoute = ApiPublicProductsRouteImport.update({
+  id: '/api/public/products',
+  path: '/api/public/products',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicVersionRoute = ApiPublicVersionRouteImport.update({
   id: '/api/public/version',
   path: '/api/public/version',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicProductsIdRoute = ApiPublicProductsIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiPublicProductsRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -211,9 +241,14 @@ export interface FileRoutesByFullPath {
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/tickets': typeof AuthenticatedAdminTicketsRoute
   '/support/$id': typeof AuthenticatedSupportIdRoute
+  '/api/public/account': typeof ApiPublicAccountRoute
+  '/api/public/download': typeof ApiPublicDownloadRoute
+  '/api/public/library': typeof ApiPublicLibraryRoute
+  '/api/public/products': typeof ApiPublicProductsRouteWithChildren
   '/api/public/version': typeof ApiPublicVersionRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/support/': typeof AuthenticatedSupportIndexRoute
+  '/api/public/products/$id': typeof ApiPublicProductsIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -239,9 +274,14 @@ export interface FileRoutesByTo {
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/tickets': typeof AuthenticatedAdminTicketsRoute
   '/support/$id': typeof AuthenticatedSupportIdRoute
+  '/api/public/account': typeof ApiPublicAccountRoute
+  '/api/public/download': typeof ApiPublicDownloadRoute
+  '/api/public/library': typeof ApiPublicLibraryRoute
+  '/api/public/products': typeof ApiPublicProductsRouteWithChildren
   '/api/public/version': typeof ApiPublicVersionRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/support': typeof AuthenticatedSupportIndexRoute
+  '/api/public/products/$id': typeof ApiPublicProductsIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -270,9 +310,14 @@ export interface FileRoutesById {
   '/_authenticated/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/_authenticated/admin/tickets': typeof AuthenticatedAdminTicketsRoute
   '/_authenticated/support/$id': typeof AuthenticatedSupportIdRoute
+  '/api/public/account': typeof ApiPublicAccountRoute
+  '/api/public/download': typeof ApiPublicDownloadRoute
+  '/api/public/library': typeof ApiPublicLibraryRoute
+  '/api/public/products': typeof ApiPublicProductsRouteWithChildren
   '/api/public/version': typeof ApiPublicVersionRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/support/': typeof AuthenticatedSupportIndexRoute
+  '/api/public/products/$id': typeof ApiPublicProductsIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -301,9 +346,14 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/admin/tickets'
     | '/support/$id'
+    | '/api/public/account'
+    | '/api/public/download'
+    | '/api/public/library'
+    | '/api/public/products'
     | '/api/public/version'
     | '/admin/'
     | '/support/'
+    | '/api/public/products/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -329,9 +379,14 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/admin/tickets'
     | '/support/$id'
+    | '/api/public/account'
+    | '/api/public/download'
+    | '/api/public/library'
+    | '/api/public/products'
     | '/api/public/version'
     | '/admin'
     | '/support'
+    | '/api/public/products/$id'
   id:
     | '__root__'
     | '/'
@@ -359,9 +414,14 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/settings'
     | '/_authenticated/admin/tickets'
     | '/_authenticated/support/$id'
+    | '/api/public/account'
+    | '/api/public/download'
+    | '/api/public/library'
+    | '/api/public/products'
     | '/api/public/version'
     | '/_authenticated/admin/'
     | '/_authenticated/support/'
+    | '/api/public/products/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -378,6 +438,10 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   ProductsSlugRoute: typeof ProductsSlugRoute
   ProductsIndexRoute: typeof ProductsIndexRoute
+  ApiPublicAccountRoute: typeof ApiPublicAccountRoute
+  ApiPublicDownloadRoute: typeof ApiPublicDownloadRoute
+  ApiPublicLibraryRoute: typeof ApiPublicLibraryRoute
+  ApiPublicProductsRoute: typeof ApiPublicProductsRouteWithChildren
   ApiPublicVersionRoute: typeof ApiPublicVersionRoute
 }
 
@@ -572,12 +636,47 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSupportIdRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/api/public/account': {
+      id: '/api/public/account'
+      path: '/api/public/account'
+      fullPath: '/api/public/account'
+      preLoaderRoute: typeof ApiPublicAccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/download': {
+      id: '/api/public/download'
+      path: '/api/public/download'
+      fullPath: '/api/public/download'
+      preLoaderRoute: typeof ApiPublicDownloadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/library': {
+      id: '/api/public/library'
+      path: '/api/public/library'
+      fullPath: '/api/public/library'
+      preLoaderRoute: typeof ApiPublicLibraryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/products': {
+      id: '/api/public/products'
+      path: '/api/public/products'
+      fullPath: '/api/public/products'
+      preLoaderRoute: typeof ApiPublicProductsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/version': {
       id: '/api/public/version'
       path: '/api/public/version'
       fullPath: '/api/public/version'
       preLoaderRoute: typeof ApiPublicVersionRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/api/public/products/$id': {
+      id: '/api/public/products/$id'
+      path: '/$id'
+      fullPath: '/api/public/products/$id'
+      preLoaderRoute: typeof ApiPublicProductsIdRouteImport
+      parentRoute: typeof ApiPublicProductsRoute
     }
   }
 }
@@ -629,6 +728,17 @@ const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
   AuthenticatedRouteChildren,
 )
 
+interface ApiPublicProductsRouteChildren {
+  ApiPublicProductsIdRoute: typeof ApiPublicProductsIdRoute
+}
+
+const ApiPublicProductsRouteChildren: ApiPublicProductsRouteChildren = {
+  ApiPublicProductsIdRoute: ApiPublicProductsIdRoute,
+}
+
+const ApiPublicProductsRouteWithChildren =
+  ApiPublicProductsRoute._addFileChildren(ApiPublicProductsRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
@@ -643,6 +753,10 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   ProductsSlugRoute: ProductsSlugRoute,
   ProductsIndexRoute: ProductsIndexRoute,
+  ApiPublicAccountRoute: ApiPublicAccountRoute,
+  ApiPublicDownloadRoute: ApiPublicDownloadRoute,
+  ApiPublicLibraryRoute: ApiPublicLibraryRoute,
+  ApiPublicProductsRoute: ApiPublicProductsRouteWithChildren,
   ApiPublicVersionRoute: ApiPublicVersionRoute,
 }
 export const routeTree = rootRouteImport

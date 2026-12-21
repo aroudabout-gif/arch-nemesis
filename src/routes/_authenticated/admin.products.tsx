@@ -288,7 +288,10 @@ function Categories({ categories, canEdit, refresh }: { categories: { id: string
           className="mt-4 flex max-w-sm gap-2"
           onSubmit={(e) => {
             e.preventDefault();
-            if (name.trim().length < 2) return toast.error("Enter a category name");
+            if (name.trim().length < 2) {
+              toast.error("Enter a category name");
+              return;
+            }
             add.mutate();
           }}
         >

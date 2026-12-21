@@ -148,7 +148,10 @@ function Profile({ userId, email }: { userId: string; email: string }) {
       className="max-w-md space-y-4 rounded-xl border bg-card p-6"
       onSubmit={(e) => {
         e.preventDefault();
-        if (name.trim().length < 2) return toast.error("Enter a display name of at least 2 characters");
+        if (name.trim().length < 2) {
+              toast.error("Enter a display name of at least 2 characters");
+              return;
+            }
         save.mutate();
       }}
     >

@@ -68,7 +68,10 @@ function Faqs({ canEdit }: { canEdit: boolean }) {
           className="space-y-3"
           onSubmit={(e) => {
             e.preventDefault();
-            if (question.trim().length < 5 || answer.trim().length < 5) return toast.error("Enter both a question and an answer");
+            if (question.trim().length < 5 || answer.trim().length < 5) {
+              toast.error("Enter both a question and an answer");
+              return;
+            }
             add.mutate();
           }}
         >
