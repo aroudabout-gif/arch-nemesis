@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { orderTotalCents } from "@/lib/format";
+import { formatEvent } from "@/lib/discord.server";
 import { failedLoginSeverity, maskEmail } from "@/lib/security.server";
 
 describe("order total", () => {
@@ -17,4 +18,9 @@ describe("failed sign-in alerts", () => {
 
 describe("Discord account masking", () => {
   it("never shows the full email", () => expect(maskEmail("jordan@example.com")).toBe("j***@example.com"));
+});
+
+describe("Discord alert text", () => {
+  it("cannot ping roles or everyone from event data", () =>
+    expect(formatEvent("order.created", { order_number: "AN-1001", note: "@everyone" })).toBe("**🧾 New order**\norder number: AN-1001\nnote: everyone"));
 });

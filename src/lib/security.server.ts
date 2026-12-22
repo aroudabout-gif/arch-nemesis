@@ -18,10 +18,19 @@ export function failedLoginSeverity(count: number): Severity | null {
   return null;
 }
 
-/** Queues an event for the Discord bot. The queue keeps it until the bot confirms delivery. */
+/** Queues an alert for Discord and tries to post it right away. It stays queued until Discord accepts it. */
 export async function enqueueBotEvent(channel: BotChannel, eventType: string, payload: Record<string, Json>) {
   const { error } = await supabaseAdmin.from("bot_events").insert({ channel, event_type: eventType, payload });
-  if (error) console.error("bot event not queued", error.message);
+  if (error) {
+    console.error("bot event not queued", error.message);
+    return;
+  }
+  try {
+    const { deliverPending } = await import("./discord.server");
+    await deliverPending(5);
+  } catch (e) {
+    console.error("bot event stays queued", e instanceof Error ? e.message : e);
+  }
 }
 
 export async function recordAudit(entry: {

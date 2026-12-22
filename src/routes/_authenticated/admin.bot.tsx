@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -7,22 +8,24 @@ import { AdminPage, logAdmin, Panel } from "@/components/admin/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
+import { deliverQueuedAlerts, getDiscordStatus, sendDiscordTest } from "@/lib/discord.functions";
 import { formatDate } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/admin/bot")({ component: BotPage });
 
-const FIELDS = [
-  ["guild_id", "Discord server ID"],
-  ["payment_channel_id", "Payment log channel ID"],
-  ["login_channel_id", "Login log channel ID"],
-  ["fraud_channel_id", "Fraud alert channel ID"],
-  ["admin_channel_id", "Admin activity channel ID"],
-  ["support_channel_id", "Support notification channel ID"],
+const CHANNEL_FIELDS = [
+  ["payment_channel_id", "Payment log channel"],
+  ["login_channel_id", "Login log channel"],
+  ["fraud_channel_id", "Fraud alert channel"],
+  ["admin_channel_id", "Admin activity channel"],
+  ["support_channel_id", "Support notification channel"],
 ] as const;
-type Field = (typeof FIELDS)[number][0];
+type Field = "guild_id" | (typeof CHANNEL_FIELDS)[number][0];
+const NONE = "none";
 const SNOWFLAKE = /^\d{15,22}$/;
 
 async function countEvents(filter: { channel?: string; status?: string }) {
@@ -61,6 +64,37 @@ function BotPage() {
   });
   const [form, setForm] = useState<Record<Field, string>>({ guild_id: "", payment_channel_id: "", login_channel_id: "", fraud_channel_id: "", admin_channel_id: "", support_channel_id: "" });
   const [roles, setRoles] = useState("");
+  const fetchStatus = useServerFn(getDiscordStatus);
+  const sendTest = useServerFn(sendDiscordTest);
+  const deliverNow = useServerFn(deliverQueuedAlerts);
+  const discord = useQuery({
+    queryKey: ["discord-status", form.guild_id],
+    queryFn: () => fetchStatus({ data: { guildId: SNOWFLAKE.test(form.guild_id) ? form.guild_id : "" } }),
+    enabled: settings.isSuccess,
+  });
+  const servers = discord.data?.servers ?? [];
+  const channels = discord.data?.channels ?? [];
+  const onlyServer = servers.length === 1 ? servers[0] : undefined;
+  useEffect(() => {
+    if (onlyServer && form.guild_id === "") setForm((p) => ({ ...p, guild_id: onlyServer.id }));
+  }, [onlyServer, form.guild_id]);
+  const refresh = () => {
+    void qc.invalidateQueries({ queryKey: ["bot-settings"] });
+    void qc.invalidateQueries({ queryKey: ["bot-counts"] });
+  };
+  const test = useMutation({
+    mutationFn: (channelId: string) => sendTest({ data: { channelId } }),
+    onSuccess: (r) => (r.ok ? toast.success("Test message posted in Discord") : toast.error(r.error)),
+    onError: () => toast.error("The test message couldn't be sent"),
+  });
+  const deliver = useMutation({
+    mutationFn: () => deliverNow(),
+    onSuccess: (r) => {
+      toast.success(r.delivered > 0 ? `${r.delivered} alert${r.delivered === 1 ? "" : "s"} posted in Discord` : "Nothing could be sent. Pick a channel for the waiting alerts first.");
+      refresh();
+    },
+    onError: () => toast.error("The alerts couldn't be sent"),
+  });
   useEffect(() => {
     const s = settings.data;
     if (!s) return;
@@ -80,20 +114,27 @@ function BotPage() {
       const roleIds = roles.split(/[\s,]+/).filter(Boolean);
       const bad = [...Object.values(form).filter(Boolean), ...roleIds].find((v) => !SNOWFLAKE.test(v));
       if (bad) throw new Error(`"${bad}" isn't a Discord ID. IDs are 15–22 digits.`);
-      const { error } = await supabase.from("bot_settings").update({ ...form, authorized_role_ids: roleIds }).eq("id", true);
+      const guildName = servers.find((g) => g.id === form.guild_id)?.name ?? s?.guild_name ?? "";
+      const { error } = await supabase.from("bot_settings").update({ ...form, guild_name: guildName, authorized_role_ids: roleIds }).eq("id", true);
       if (error) throw new Error("The settings couldn't be saved");
       await logAdmin("bot.settings_changed", "bot_settings", "bot");
     },
     onSuccess: () => {
       toast.success("Bot settings saved");
-      void qc.invalidateQueries({ queryKey: ["bot-settings"] });
+      refresh();
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : "The settings couldn't be saved"),
   });
 
   const s = settings.data;
-  const beat = s?.last_heartbeat_at ? new Date(s.last_heartbeat_at).getTime() : 0;
-  const online = beat > 0 && Date.now() - beat < 120_000;
+  const online = discord.data?.connected === true;
+  const statusText = discord.isLoading
+    ? "Checking Discord…"
+    : online
+      ? servers.length > 0
+        ? "Connected"
+        : "Connected, but the bot hasn't been added to a server yet"
+      : (discord.data?.error ?? "Not connected — connect Discord from the chat");
   const c = counts.data;
   return (
     <AdminPage title="Discord bot" lead="ARCH NEMESIS SECURITY BOT — status, delivery and channel routing.">
@@ -109,15 +150,17 @@ function BotPage() {
               <div className="min-w-0">
                 <p className="text-lg font-bold">{s.bot_name}</p>
                 <p className="mt-1 flex items-center gap-2 text-sm">
-                  <span className={`size-2.5 rounded-full ${online ? "bg-success" : "bg-muted-foreground"}`} />
-                  {online ? "Online" : beat > 0 ? "Offline" : "Not connected — the bot has never checked in"}
+                  <span className={`size-2.5 shrink-0 rounded-full ${online ? "bg-success" : "bg-muted-foreground"}`} />
+                  <span className="min-w-0">{statusText}</span>
                 </p>
                 <dl className="mt-3 grid gap-x-8 gap-y-1 text-sm text-muted-foreground sm:grid-cols-2">
-                  <div>Server: <span className="text-foreground">{s.guild_name || "—"}</span></div>
-                  <div>Last heartbeat: <span className="text-foreground">{s.last_heartbeat_at ? formatDate(s.last_heartbeat_at) : "never"}</span></div>
+                  <div>Server: <span className="text-foreground">{servers.find((g) => g.id === form.guild_id)?.name ?? (s.guild_name || "—")}</span></div>
                   <div>Last delivery: <span className="text-foreground">{s.last_delivery_at ? formatDate(s.last_delivery_at) : "never"}</span></div>
                   <div>Waiting in queue: <span className="text-foreground">{c?.pending ?? "…"}</span></div>
                 </dl>
+                <Button className="mt-4" variant="outline" size="sm" disabled={!online || deliver.isPending || (c?.pending ?? 0) === 0} onClick={() => deliver.mutate()}>
+                  Send waiting alerts now
+                </Button>
               </div>
             </div>
           )}
@@ -143,10 +186,39 @@ function BotPage() {
               save.mutate();
             }}
           >
-            {FIELDS.map(([key, label]) => (
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label htmlFor="guild_id">Discord server</Label>
+              <Select
+                value={form.guild_id || NONE}
+                disabled={!isOwner}
+                onValueChange={(v) =>
+                  setForm({ guild_id: v === NONE ? "" : v, payment_channel_id: "", login_channel_id: "", fraud_channel_id: "", admin_channel_id: "", support_channel_id: "" })
+                }
+              >
+                <SelectTrigger id="guild_id"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NONE}>Not chosen</SelectItem>
+                  {form.guild_id && !servers.some((g) => g.id === form.guild_id) && <SelectItem value={form.guild_id}>Server {form.guild_id}</SelectItem>}
+                  {servers.map((g) => <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            {CHANNEL_FIELDS.map(([key, label]) => (
               <div key={key} className="space-y-1.5">
                 <Label htmlFor={key}>{label}</Label>
-                <Input id={key} inputMode="numeric" value={form[key]} disabled={!isOwner} onChange={(e) => setForm((p) => ({ ...p, [key]: e.target.value.trim() }))} />
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+                  <Select value={form[key] || NONE} disabled={!isOwner} onValueChange={(v) => setForm((p) => ({ ...p, [key]: v === NONE ? "" : v }))}>
+                    <SelectTrigger id={key}><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={NONE}>Off — don't post these</SelectItem>
+                      {form[key] && !channels.some((ch) => ch.id === form[key]) && <SelectItem value={form[key]}>Channel {form[key]}</SelectItem>}
+                      {channels.map((ch) => <SelectItem key={ch.id} value={ch.id}>#{ch.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                  <Button type="button" variant="outline" disabled={!online || !form[key] || test.isPending} onClick={() => test.mutate(form[key])}>
+                    Test
+                  </Button>
+                </div>
               </div>
             ))}
             <div className="space-y-1.5 sm:col-span-2">
@@ -158,10 +230,10 @@ function BotPage() {
             </div>
           </form>
         </Panel>
-        <Panel title="What the bot needs">
+        <Panel title="How it works">
           <p className="text-sm text-muted-foreground">
-            The bot runs as its own service. It needs a Discord bot token and a shared signing secret, both kept as server-side secrets — never
-            entered on this page. Events are queued here whether or not the bot is running, and are delivered when it connects.
+            Your bot's details are stored privately through the Discord connection, never on this page. New orders, sign-ins and fraud alerts are
+            posted to the channels chosen above as they happen. If Discord can't be reached, an alert waits in the queue and is retried up to 5 times.
           </p>
         </Panel>
       </div>
