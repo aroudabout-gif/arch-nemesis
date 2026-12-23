@@ -86,8 +86,12 @@ export type Database = {
         Row: {
           attempts: number
           channel: string
+          claimed_by: string | null
+          claimed_until: string | null
           created_at: string
+          dedupe_key: string | null
           delivered_at: string | null
+          discord_message_id: string | null
           event_type: string
           id: string
           last_error: string | null
@@ -99,8 +103,12 @@ export type Database = {
         Insert: {
           attempts?: number
           channel: string
+          claimed_by?: string | null
+          claimed_until?: string | null
           created_at?: string
+          dedupe_key?: string | null
           delivered_at?: string | null
+          discord_message_id?: string | null
           event_type: string
           id?: string
           last_error?: string | null
@@ -111,8 +119,12 @@ export type Database = {
         Update: {
           attempts?: number
           channel?: string
+          claimed_by?: string | null
+          claimed_until?: string | null
           created_at?: string
+          dedupe_key?: string | null
           delivered_at?: string | null
+          discord_message_id?: string | null
           event_type?: string
           id?: string
           last_error?: string | null
@@ -143,7 +155,11 @@ export type Database = {
           admin_channel_id: string
           authorized_role_ids: string[]
           bot_avatar_url: string | null
+          bot_guild_count: number | null
+          bot_latency_ms: number | null
           bot_name: string
+          bot_user: string | null
+          bot_version: string | null
           fraud_channel_id: string
           guild_id: string
           guild_name: string
@@ -160,7 +176,11 @@ export type Database = {
           admin_channel_id?: string
           authorized_role_ids?: string[]
           bot_avatar_url?: string | null
+          bot_guild_count?: number | null
+          bot_latency_ms?: number | null
           bot_name?: string
+          bot_user?: string | null
+          bot_version?: string | null
           fraud_channel_id?: string
           guild_id?: string
           guild_name?: string
@@ -176,7 +196,11 @@ export type Database = {
           admin_channel_id?: string
           authorized_role_ids?: string[]
           bot_avatar_url?: string | null
+          bot_guild_count?: number | null
+          bot_latency_ms?: number | null
           bot_name?: string
+          bot_user?: string | null
+          bot_version?: string | null
           fraud_channel_id?: string
           guild_id?: string
           guild_name?: string
@@ -825,6 +849,31 @@ export type Database = {
     }
     Functions: {
       admin_dashboard_stats: { Args: Record<PropertyKey, never>; Returns: Json }
+      claim_bot_events: {
+        Args: { _lease_seconds: number; _limit: number; _worker: string }
+        Returns: {
+          attempts: number
+          channel: string
+          claimed_by: string | null
+          claimed_until: string | null
+          created_at: string
+          dedupe_key: string | null
+          delivered_at: string | null
+          discord_message_id: string | null
+          event_type: string
+          id: string
+          last_error: string | null
+          next_attempt_at: string
+          payload: NonNullable<Json>
+          status: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "bot_events"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

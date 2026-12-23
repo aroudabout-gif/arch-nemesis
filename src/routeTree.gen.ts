@@ -41,7 +41,11 @@ import { Route as ApiPublicDownloadRouteImport } from './routes/api/public/downl
 import { Route as ApiPublicLibraryRouteImport } from './routes/api/public/library'
 import { Route as ApiPublicProductsRouteImport } from './routes/api/public/products'
 import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
+import { Route as ApiPublicBotCommandsRouteImport } from './routes/api/public/bot.commands'
+import { Route as ApiPublicBotHeartbeatRouteImport } from './routes/api/public/bot.heartbeat'
 import { Route as ApiPublicProductsIdRouteImport } from './routes/api/public/products.$id'
+import { Route as ApiPublicBotEventsAckRouteImport } from './routes/api/public/bot.events.ack'
+import { Route as ApiPublicBotEventsClaimRouteImport } from './routes/api/public/bot.events.claim'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -210,10 +214,30 @@ const ApiPublicVersionRoute = ApiPublicVersionRouteImport.update({
   path: '/api/public/version',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicBotCommandsRoute = ApiPublicBotCommandsRouteImport.update({
+  id: '/api/public/bot/commands',
+  path: '/api/public/bot/commands',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicBotHeartbeatRoute = ApiPublicBotHeartbeatRouteImport.update({
+  id: '/api/public/bot/heartbeat',
+  path: '/api/public/bot/heartbeat',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicProductsIdRoute = ApiPublicProductsIdRouteImport.update({
   id: '/$id',
   path: '/$id',
   getParentRoute: () => ApiPublicProductsRoute,
+} as any)
+const ApiPublicBotEventsAckRoute = ApiPublicBotEventsAckRouteImport.update({
+  id: '/api/public/bot/events/ack',
+  path: '/api/public/bot/events/ack',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicBotEventsClaimRoute = ApiPublicBotEventsClaimRouteImport.update({
+  id: '/api/public/bot/events/claim',
+  path: '/api/public/bot/events/claim',
+  getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -248,7 +272,11 @@ export interface FileRoutesByFullPath {
   '/api/public/version': typeof ApiPublicVersionRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/support/': typeof AuthenticatedSupportIndexRoute
+  '/api/public/bot/commands': typeof ApiPublicBotCommandsRoute
+  '/api/public/bot/heartbeat': typeof ApiPublicBotHeartbeatRoute
   '/api/public/products/$id': typeof ApiPublicProductsIdRoute
+  '/api/public/bot/events/ack': typeof ApiPublicBotEventsAckRoute
+  '/api/public/bot/events/claim': typeof ApiPublicBotEventsClaimRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -281,7 +309,11 @@ export interface FileRoutesByTo {
   '/api/public/version': typeof ApiPublicVersionRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/support': typeof AuthenticatedSupportIndexRoute
+  '/api/public/bot/commands': typeof ApiPublicBotCommandsRoute
+  '/api/public/bot/heartbeat': typeof ApiPublicBotHeartbeatRoute
   '/api/public/products/$id': typeof ApiPublicProductsIdRoute
+  '/api/public/bot/events/ack': typeof ApiPublicBotEventsAckRoute
+  '/api/public/bot/events/claim': typeof ApiPublicBotEventsClaimRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -317,7 +349,11 @@ export interface FileRoutesById {
   '/api/public/version': typeof ApiPublicVersionRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/support/': typeof AuthenticatedSupportIndexRoute
+  '/api/public/bot/commands': typeof ApiPublicBotCommandsRoute
+  '/api/public/bot/heartbeat': typeof ApiPublicBotHeartbeatRoute
   '/api/public/products/$id': typeof ApiPublicProductsIdRoute
+  '/api/public/bot/events/ack': typeof ApiPublicBotEventsAckRoute
+  '/api/public/bot/events/claim': typeof ApiPublicBotEventsClaimRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -353,7 +389,11 @@ export interface FileRouteTypes {
     | '/api/public/version'
     | '/admin/'
     | '/support/'
+    | '/api/public/bot/commands'
+    | '/api/public/bot/heartbeat'
     | '/api/public/products/$id'
+    | '/api/public/bot/events/ack'
+    | '/api/public/bot/events/claim'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -386,7 +426,11 @@ export interface FileRouteTypes {
     | '/api/public/version'
     | '/admin'
     | '/support'
+    | '/api/public/bot/commands'
+    | '/api/public/bot/heartbeat'
     | '/api/public/products/$id'
+    | '/api/public/bot/events/ack'
+    | '/api/public/bot/events/claim'
   id:
     | '__root__'
     | '/'
@@ -421,7 +465,11 @@ export interface FileRouteTypes {
     | '/api/public/version'
     | '/_authenticated/admin/'
     | '/_authenticated/support/'
+    | '/api/public/bot/commands'
+    | '/api/public/bot/heartbeat'
     | '/api/public/products/$id'
+    | '/api/public/bot/events/ack'
+    | '/api/public/bot/events/claim'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -443,6 +491,10 @@ export interface RootRouteChildren {
   ApiPublicLibraryRoute: typeof ApiPublicLibraryRoute
   ApiPublicProductsRoute: typeof ApiPublicProductsRouteWithChildren
   ApiPublicVersionRoute: typeof ApiPublicVersionRoute
+  ApiPublicBotCommandsRoute: typeof ApiPublicBotCommandsRoute
+  ApiPublicBotHeartbeatRoute: typeof ApiPublicBotHeartbeatRoute
+  ApiPublicBotEventsAckRoute: typeof ApiPublicBotEventsAckRoute
+  ApiPublicBotEventsClaimRoute: typeof ApiPublicBotEventsClaimRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -671,12 +723,40 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicVersionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/bot/commands': {
+      id: '/api/public/bot/commands'
+      path: '/api/public/bot/commands'
+      fullPath: '/api/public/bot/commands'
+      preLoaderRoute: typeof ApiPublicBotCommandsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/bot/heartbeat': {
+      id: '/api/public/bot/heartbeat'
+      path: '/api/public/bot/heartbeat'
+      fullPath: '/api/public/bot/heartbeat'
+      preLoaderRoute: typeof ApiPublicBotHeartbeatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/products/$id': {
       id: '/api/public/products/$id'
       path: '/$id'
       fullPath: '/api/public/products/$id'
       preLoaderRoute: typeof ApiPublicProductsIdRouteImport
       parentRoute: typeof ApiPublicProductsRoute
+    }
+    '/api/public/bot/events/ack': {
+      id: '/api/public/bot/events/ack'
+      path: '/api/public/bot/events/ack'
+      fullPath: '/api/public/bot/events/ack'
+      preLoaderRoute: typeof ApiPublicBotEventsAckRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/bot/events/claim': {
+      id: '/api/public/bot/events/claim'
+      path: '/api/public/bot/events/claim'
+      fullPath: '/api/public/bot/events/claim'
+      preLoaderRoute: typeof ApiPublicBotEventsClaimRouteImport
+      parentRoute: typeof rootRouteImport
     }
   }
 }
@@ -758,6 +838,10 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicLibraryRoute: ApiPublicLibraryRoute,
   ApiPublicProductsRoute: ApiPublicProductsRouteWithChildren,
   ApiPublicVersionRoute: ApiPublicVersionRoute,
+  ApiPublicBotCommandsRoute: ApiPublicBotCommandsRoute,
+  ApiPublicBotHeartbeatRoute: ApiPublicBotHeartbeatRoute,
+  ApiPublicBotEventsAckRoute: ApiPublicBotEventsAckRoute,
+  ApiPublicBotEventsClaimRoute: ApiPublicBotEventsClaimRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

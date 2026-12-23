@@ -1,9 +1,11 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import type { Json } from "@/integrations/supabase/types";
 
+import { botIsOnline } from "./bot-auth.server";
+import { MAX_ATTEMPTS } from "./bot-queue.server";
+
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/discord";
-/** A queued alert is given up on after this many failed tries. */
-export const MAX_ATTEMPTS = 5;
+
 const CHANNELS = ["payment", "login", "fraud", "admin", "support"] as const;
 export type AlertChannel = (typeof CHANNELS)[number];
 
@@ -94,6 +96,8 @@ export async function deliverPending(limit = 10): Promise<{ delivered: number; f
   if (!discordConfigured()) return result;
   const { data: settings } = await supabaseAdmin.from("bot_settings").select("*").maybeSingle();
   if (!settings) return result;
+  // While the bot service is reporting in, it posts the alerts (as embeds); posting here too would double them.
+  if (botIsOnline(settings.last_heartbeat_at)) return result;
   const routed = CHANNELS.filter((c) => channelFor(settings, c) !== "");
   if (routed.length === 0) return result;
 
@@ -155,8 +159,7 @@ export async function deliverPending(limit = 10): Promise<{ delivered: number; f
   }
 
   if (result.delivered > 0) {
-    const stamp = new Date().toISOString();
-    await supabaseAdmin.from("bot_settings").update({ last_delivery_at: stamp, last_heartbeat_at: stamp }).eq("id", true);
+    await supabaseAdmin.from("bot_settings").update({ last_delivery_at: new Date().toISOString() }).eq("id", true);
   }
   return result;
 }
