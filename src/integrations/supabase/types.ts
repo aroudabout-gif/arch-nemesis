@@ -392,6 +392,36 @@ export type Database = {
           },
         ]
       }
+      gamepass_claims: {
+        Row: {
+          created_at: string
+          gamepass_id: number
+          order_item_id: string
+          roblox_user_id: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          gamepass_id: number
+          order_item_id: string
+          roblox_user_id: number
+        }
+        Update: {
+          created_at?: string
+          gamepass_id?: number
+          order_item_id?: string
+          roblox_user_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gamepass_claims_order_item_id_fkey"
+            columns: ["order_item_id"]
+            isOneToOne: false
+            referencedRelation: "order_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       license_keys: {
         Row: {
           assigned_at: string | null
@@ -430,28 +460,40 @@ export type Database = {
       }
       order_items: {
         Row: {
+          gamepass_id: number | null
+          gamepass_url: string | null
           id: string
           order_id: string
+          paid_at: string | null
           product_id: string | null
           product_name: string
           quantity: number
+          robux_price: number | null
           unit_price_cents: number
         }
         ComputedFields: never
         Insert: {
+          gamepass_id?: number | null
+          gamepass_url?: string | null
           id?: string
           order_id: string
+          paid_at?: string | null
           product_id?: string | null
           product_name: string
           quantity?: number
+          robux_price?: number | null
           unit_price_cents: number
         }
         Update: {
+          gamepass_id?: number | null
+          gamepass_url?: string | null
           id?: string
           order_id?: string
+          paid_at?: string | null
           product_id?: string | null
           product_name?: string
           quantity?: number
+          robux_price?: number | null
           unit_price_cents?: number
         }
         Relationships: [
@@ -478,6 +520,8 @@ export type Database = {
           customer_email: string
           id: string
           order_number: string
+          roblox_user_id: number | null
+          roblox_username: string | null
           status: string
           total_cents: number
           updated_at: string
@@ -490,6 +534,8 @@ export type Database = {
           customer_email?: string
           id?: string
           order_number?: string
+          roblox_user_id?: number | null
+          roblox_username?: string | null
           status?: string
           total_cents: number
           updated_at?: string
@@ -501,6 +547,8 @@ export type Database = {
           customer_email?: string
           id?: string
           order_number?: string
+          roblox_user_id?: number | null
+          roblox_username?: string | null
           status?: string
           total_cents?: number
           updated_at?: string
@@ -617,6 +665,8 @@ export type Database = {
           created_at: string
           currency: string
           description: string
+          gamepass_id: number | null
+          gamepass_url: string | null
           id: string
           image_url: string | null
           is_featured: boolean
@@ -633,6 +683,8 @@ export type Database = {
           created_at?: string
           currency?: string
           description?: string
+          gamepass_id?: number | null
+          gamepass_url?: string | null
           id?: string
           image_url?: string | null
           is_featured?: boolean
@@ -648,6 +700,8 @@ export type Database = {
           created_at?: string
           currency?: string
           description?: string
+          gamepass_id?: number | null
+          gamepass_url?: string | null
           id?: string
           image_url?: string | null
           is_featured?: boolean

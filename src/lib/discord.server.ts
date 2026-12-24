@@ -63,6 +63,7 @@ export async function sendMessage(channelId: string, content: string): Promise<R
 
 const TITLES: Record<string, string> = {
   "order.created": "🧾 New order",
+  "payment.verified": "✅ Robux payment verified by Roblox",
   "login.success": "🔓 Sign-in",
   "login.failed": "⚠️ Failed sign-in",
   "fraud.alert": "🚨 Fraud alert",

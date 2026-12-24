@@ -7,7 +7,7 @@ import { maskEmail, recordAudit } from "./security.server";
 const Snowflake = z.string().regex(/^\d{15,22}$/);
 
 export const CommandRequest = z.object({
-  command: z.enum(["stats", "order", "queue", "alerts", "resolve_alert", "retry_failed"]),
+  command: z.enum(["stats", "order", "queue", "alerts", "resolve_alert", "retry_failed", "verify_payment"]),
   args: z.record(z.string(), z.string().max(100)).default({}),
   actor: z.object({
     discord_user_id: Snowflake,
@@ -52,7 +52,7 @@ async function run(req: CommandRequest): Promise<CommandResult> {
       if (!/^AN-\d{1,12}$/.test(number)) return { ok: false, status: 400, error: "invalid_order_number" };
       const { data: order } = await supabaseAdmin
         .from("orders")
-        .select("order_number, status, total_cents, currency, customer_email, created_at, order_items(product_name, quantity)")
+        .select("order_number, status, total_cents, currency, customer_email, created_at, roblox_username, order_items(product_name, quantity, gamepass_id, robux_price, paid_at), payments(provider, status, transaction_ref, created_at)")
         .eq("order_number", number)
         .maybeSingle();
       if (!order) return { ok: false, status: 404, error: "order_not_found" };
@@ -65,7 +65,36 @@ async function run(req: CommandRequest): Promise<CommandResult> {
           currency: order.currency,
           customer: maskEmail(order.customer_email),
           created_at: order.created_at,
-          items: order.order_items.map((i) => ({ name: i.product_name, quantity: i.quantity })),
+          items: order.order_items.map((i) => ({
+            name: i.product_name,
+            quantity: i.quantity,
+            gamepass_id: i.gamepass_id,
+            robux: i.robux_price,
+            roblox_confirmed_at: i.paid_at,
+          })),
+          roblox_username: order.roblox_username,
+          // A payment is real only when a row exists here with status "succeeded"; it is written after Roblox confirms ownership.
+          payment_verified: order.payments.some((p) => p.status === "succeeded"),
+          payments: order.payments.map((p) => ({ provider: p.provider, status: p.status, reference: p.transaction_ref, at: p.created_at })),
+        },
+      };
+    }
+    case "verify_payment": {
+      const number = (req.args["order_number"] ?? "").trim().toUpperCase();
+      if (!/^AN-\d{1,12}$/.test(number)) return { ok: false, status: 400, error: "invalid_order_number" };
+      const { data: order } = await supabaseAdmin.from("orders").select("id").eq("order_number", number).maybeSingle();
+      if (!order) return { ok: false, status: 404, error: "order_not_found" };
+      // Asks Roblox right now; the order is marked paid only if Roblox says the gamepass is owned.
+      const { settleRobuxOrder } = await import("./robux.server");
+      const result = await settleRobuxOrder(order.id, `discord:${req.actor.discord_user_id}`);
+      return {
+        ok: true,
+        data: {
+          order_number: number,
+          result: result.state,
+          payment_verified: result.state === "paid" || result.state === "already_paid",
+          roblox_username: result.robloxUsername,
+          items: result.items.map((i) => ({ name: i.name, gamepass_id: i.gamepassId, robux: i.robux, owned_on_roblox: i.owned })),
         },
       };
     }
